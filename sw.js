@@ -4,7 +4,7 @@
  * Strategy: Network-First with Offline Cache Fallback
  */
 
-const CACHE_NAME = 'mna-cache-v5.0.5-live';
+const CACHE_NAME = 'mna-cache-v5.0.6-live';
 
 const PRECACHE_ASSETS = [
   './',
