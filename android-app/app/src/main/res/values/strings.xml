@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NIHONGO ACADEMY</string>
+    <string name="site_url">https://onlinework312786-wq.github.io/nihongoacademy/</string>
+    <string name="offline_title">ইন্টারনেট সংযোগ নেই</string>
+    <string name="offline_desc">অনুগ্রহ করে মোবাইল ডেটা বা Wi-Fi সংযোগ চালু করে পুনরায় চেষ্টা করুন।</string>
+    <string name="retry_btn">পুনরায় চেষ্টা করুন</string>
+    <string name="splash_subtitle">JLPT N5–N1 &amp; JFT-A2 জাপানি ভাষা ও কানজি একাডেমি</string>
+</resources>

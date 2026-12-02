@@ -15,7 +15,7 @@ const GRAMMAR_DATABASE = {
       explanationBn: "জাপানি ভাষায় 'は (wa)' হলো সাবজেক্ট মার্কার পার্টিকেল। এটি বাক্যের মূল বিষয় নির্দেশ করে। 'です (desu)' শব্দের অর্থ 'হয়' এবং এর না-বোধক রূপ হলো 'ではありません (dewa arimasen)' বা 'じゃありません (ja arimasen)'।",
       explanationEn: "The particle 'は (wa)' marks the topic of the sentence. 'です (desu)' acts as the copula 'to be'. Its negative form is 'ではありません (dewa arimasen)'.",
       examples: [
-        { jp: "わたしは マウン です。", romaji: "Watashi wa Maun desu.", bn: "আমি মাহন।", en: "I am Maun." },
+        { jp: "わたしは マウン です。", romaji: "Watashi wa Maun desu.", bn: "আমি মাউন।", en: "I am Maun." },
         { jp: "わたしは がくせい ではありません。", romaji: "Watashi wa gakusei dewa arimasen.", bn: "আমি ছাত্র নই।", en: "I am not a student." }
       ]
     },
@@ -310,9 +310,9 @@ const RENSHUU_EXERCISES = {
       id: "r_n4_01",
       questionJp: "あたまが いたい _____ 、びょういんへ いきます。",
       questionBn: "কারণ বা ব্যাখ্যা বোঝাতে কোনটি বসে?",
-      options: ["んですから", "ですが", "ので", "のに"],
-      correct: 0,
-      explanationBn: "কথোপকথনে কারণ বোঝাতে 'んですから' চমৎকার ও স্বাভাবিক রূপ।"
+      options: ["ながら", "ですが", "ので", "のに"],
+      correct: 2,
+      explanationBn: "কারণ বোঝাতে 'ので' সবচেয়ে স্বাভাবিক ও প্রমিত রূপ (মাথা ব্যথা করছে বলে হাসপাতালে যাচ্ছি)।"
     },
     {
       id: "r_n4_02",

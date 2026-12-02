@@ -103,7 +103,7 @@ const AuthManager = (function() {
     const defaultUsers = [
       {
         id: "usr_demo",
-        name: "মাহন বিশ্বাস",
+        name: "মাউন বিশ্বাস",
         email: "maun@nihongo.academy",
         phone: "01581055310",
         password: "password123",
@@ -622,6 +622,12 @@ const AuthManager = (function() {
 
         // 1. Try Firebase Cloud Auth + Firestore first (if configured)
         if (isCloudEnabled()) {
+          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            showError(isBn
+              ? "ইন্টারনেট সংযোগ নেই! লগইন করার জন্য ইন্টারনেট চালু করুন। একবার লগইন করা থাকলে অফলাইনে সব পড়াশোনা করতে পারবেন।"
+              : "No internet connection! Please connect to login; once logged in, you can study offline.");
+            return;
+          }
           const cloudRes = await MnaCloudAuth.login({
             identifier,
             password,
@@ -826,6 +832,12 @@ const AuthManager = (function() {
       try {
         // 1. Try Firebase Cloud Auth + Firestore first (if configured)
         if (isCloudEnabled()) {
+          if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            showError(isBn
+              ? "ইন্টারনেট সংযোগ নেই! নতুন রেজিস্ট্রেশনের জন্য ইন্টারনেট চালু করুন। একবার রেজিস্ট্রেশন ও লগইন করা থাকলে অফলাইনে সব পড়তে পারবেন।"
+              : "No internet connection! Please connect to register; once logged in, you can study offline.");
+            return;
+          }
           const cloudRes = await MnaCloudAuth.register({
             name,
             email,

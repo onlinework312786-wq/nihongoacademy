@@ -249,7 +249,13 @@ class SoundEngine {
   }
 
   speakWithSpeechSynthesis(clean) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (typeof window === 'undefined') return;
+    if (!('speechSynthesis' in window)) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.speakJapanese === 'function') {
+        try { window.AndroidBridge.speakJapanese(clean); } catch (e) {}
+      }
+      return;
+    }
     try {
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
         window.speechSynthesis.cancel();

@@ -283,7 +283,7 @@ function updateProfileDropdownUser() {
   const logoutText = document.getElementById("npd-logout-text");
 
   if (currentUser) {
-    if (nameEl) nameEl.textContent = currentUser.name || "মাহন বিশ্বাস";
+    if (nameEl) nameEl.textContent = currentUser.name || "মাউন বিশ্বাস";
     const initial = (currentUser.name && currentUser.name.trim().length > 0) 
       ? currentUser.name.trim()[0] 
       : "👤";
@@ -355,7 +355,7 @@ const TRANSLATIONS = {
     verifyCanvas: "আঁকা সম্পন্ন (XP নিন)",
     totalStrokes: "মোট স্ট্রোক:",
     radicalTitle: "মূল বুশু (Radical):",
-    section2Title: "৫টি গুরুত্বপূর্ণ শব্দ ও বাক্য উদাহরণ",
+    section2Title: "গুরুত্বপূর্ণ শব্দ ও বাক্য উদাহরণ",
     section3Title: "ধাপে ধাপে স্ট্রোক ক্রম (Step-by-Step)",
     footerGreeting: "জাপানি ভাষা ও সংস্কৃতি জয়ের পথে আপনার যাত্রা সুন্দর ও সফল হোক! প্রতিদিনের অনুশীলন আপনাকে করবে আত্মবিশ্বাসী কানজি মাষ্টার।",
     footerHotlineLabel: "২৪ ঘণ্টা হটলাইন (WhatsApp):",
@@ -461,7 +461,7 @@ const TRANSLATIONS = {
     verifyCanvas: "Complete (Earn XP)",
     totalStrokes: "Total Strokes:",
     radicalTitle: "Main Radical (Bushu):",
-    section2Title: "5 Essential Vocabulary & Sample Sentences",
+    section2Title: "Essential Vocabulary & Sample Sentences",
     section3Title: "Step-by-Step Stroke Breakdown",
     footerGreeting: "May Your Journey In Conquering The Japanese Language Be Successful And Joyful! Consistent Daily Practice Creates True Kanji Masters.",
     footerHotlineLabel: "24/7 Hotline (WhatsApp):",

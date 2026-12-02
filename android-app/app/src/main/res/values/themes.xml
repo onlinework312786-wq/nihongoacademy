@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NihongoAcademy" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/academy_red</item>
+        <item name="colorPrimaryDark">@color/academy_red_dark</item>
+        <item name="colorAccent">@color/academy_red</item>
+        <item name="android:statusBarColor">@color/academy_red_dark</item>
+        <item name="android:windowBackground">@color/white</item>
+    </style>
+</resources>

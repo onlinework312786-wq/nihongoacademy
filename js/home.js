@@ -327,16 +327,16 @@ const HomeHub = (function() {
       id: "JFT-A2",
       type: "level",
       title: "JFT-A2",
-      subtitleBn: "ইরোডোরি: ৩টি বই ও ৪৫১টি কানজি",
-      subtitleEn: "Irodori Japanese • 3 Books & 451 Kanji",
-      descBn: "৪৫১টি কানজি ফ্ল্যাশ কার্ড (সিরিয়াল ১-৪৫১), ৩টি বই ও শব্দভাণ্ডার",
-      descEn: "451 Kanji Flashcards (#1-#451), 3 Books & Vocab",
+      subtitleBn: "ইরোডোরি: ৩টি বই ও ৪৪৯টি কানজি",
+      subtitleEn: "Irodori Japanese • 3 Books & 449 Kanji",
+      descBn: "৪৪৯টি কানজি ফ্ল্যাশ কার্ড (সিরিয়াল ১-৪৪৯), ৩টি বই ও শব্দভাণ্ডার",
+      descEn: "449 Kanji Flashcards (#1-#449), 3 Books & Vocab",
       gradient: "linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%)",
       glowColor: "rgba(14, 165, 233, 0.35)",
       icon: "🌸",
-      badge: "৪৫১টি কানজি",
-      badgeBn: "৪৫১টি কানজি",
-      badgeEn: "451 Kanji"
+      badge: "৪৪৯টি কানজি",
+      badgeBn: "৪৪৯টি কানজি",
+      badgeEn: "449 Kanji"
     },
     {
       id: "mock",

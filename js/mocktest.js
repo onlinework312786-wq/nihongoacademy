@@ -1376,7 +1376,7 @@ function renderMockTestResult() {
         </h1>
         <p class="result-subtitle">
           ${isJft 
-            ? `${MockTestState.activeJftTest ? (isBn ? MockTestState.activeJftTest.titleBn : MockTestState.activeJftTest.title) : "জেএফটি বেসিক A2 অফিসিয়াল মক টেস্ট"} (${isBn ? "Irodori ভাই সিলেবাস" : "Irodori Syllabus"})`
+            ? `${MockTestState.activeJftTest ? (isBn ? MockTestState.activeJftTest.titleBn : MockTestState.activeJftTest.title) : "জেএফটি বেসিক A2 অফিসিয়াল মক টেস্ট"} (${isBn ? "Irodori ভিত্তিক সিলেবাস" : "Irodori Syllabus"})`
             : (`${MockTestState.selectedLevel} ${isBn ? "অফিসিয়াল ধাঁচের মক টেস্ট মূল্যায়ন" : "Official Style Mock Test Evaluation"}`)}
         </p>
       </div>
