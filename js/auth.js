@@ -25,10 +25,10 @@ const AuthManager = (function() {
       broadcastChannel = new BroadcastChannel("mna_auth_device_channel");
       broadcastChannel.onmessage = (event) => {
         const data = event.data;
-        if (data && data.type === "SESSION_TAKEOVER") {
+        if (data && (data.type === "SESSION_TAKEOVER" || data.type === "MULTI_DEVICE_LOGOUT_ALL")) {
           const currentUser = getCurrentUser();
           if (currentUser && currentUser.id === data.userId && data.deviceId !== getDeviceId()) {
-            handleSessionKicked(data.deviceName || "অন্য ট্যাব/ডিভাইস");
+            handleSessionKicked(data.deviceName || "অন্য ট্যাব/ডিভাইস", data.type === "MULTI_DEVICE_LOGOUT_ALL");
           }
         }
       };
@@ -195,9 +195,30 @@ const AuthManager = (function() {
   // --------------------------------------------------------------------------
   // Real-Time Session Sentinel (Detects if account was logged into on another device)
   // --------------------------------------------------------------------------
+  function isCloudEnabled() {
+    return typeof MnaCloudAuth !== "undefined" && MnaCloudAuth.isConfigured();
+  }
+
   function startSessionSentinel() {
     stopSessionSentinel();
-    // Check every 3.5 seconds
+    const user = getCurrentUser();
+    if (!user) return;
+
+    if (isCloudEnabled()) {
+      MnaCloudAuth.init().then((ok) => {
+        if (!ok) return;
+        const latest = getCurrentUser();
+        if (!latest) return;
+        MnaCloudAuth.watchSession(
+          latest.id,
+          getDeviceId(),
+          getSessionToken(),
+          (otherDev, isViolation) => handleSessionKicked(otherDev, isViolation)
+        );
+      });
+    }
+
+    // Periodic heartbeat fallback (every 3.5 seconds)
     sessionSentinelTimer = setInterval(checkSessionHealth, 3500);
 
     // Also check on tab focus or visibility change
@@ -209,6 +230,9 @@ const AuthManager = (function() {
     if (sessionSentinelTimer) {
       clearInterval(sessionSentinelTimer);
       sessionSentinelTimer = null;
+    }
+    if (isCloudEnabled()) {
+      MnaCloudAuth.stopSessionWatch();
     }
     document.removeEventListener("visibilitychange", onVisibilityChange);
     window.removeEventListener("focus", checkSessionHealth);
@@ -230,7 +254,18 @@ const AuthManager = (function() {
     const deviceId = getDeviceId();
     const sessionToken = getSessionToken();
 
-    // 1. Check with server API if connected
+    // 1. Check Firebase Cloud Auth/Firestore if configured
+    if (isCloudEnabled()) {
+      const cloudRes = await MnaCloudAuth.checkSession(user.id, deviceId, sessionToken);
+      if (cloudRes) {
+        if (cloudRes.active === false) {
+          handleSessionKicked(cloudRes.activeDevice || "অন্য ডিভাইস", !!cloudRes.multiDeviceViolation);
+        }
+        return;
+      }
+    }
+
+    // 2. Check with Node server API if connected
     const res = await apiCall("/api/auth/check-session", "POST", {
       userId: user.id,
       deviceId,
@@ -240,24 +275,23 @@ const AuthManager = (function() {
     if (res) {
       if (res.active === false) {
         // Kick out this device!
-        handleSessionKicked(res.activeDevice || "অন্য ডিভাইস");
+        handleSessionKicked(res.activeDevice || "অন্য ডিভাইস", !!res.multiDeviceViolation);
         return;
       }
     } else {
-      // 2. Offline / LocalStorage cross-tab fallback
+      // 3. Offline / LocalStorage cross-tab fallback
       const localUsers = getRegisteredUsers();
       const localMatch = localUsers.find(u => u.id === user.id);
-      if (localMatch && localMatch.activeDeviceId && localMatch.activeDeviceId !== deviceId) {
-        handleSessionKicked(localMatch.activeDeviceName || "অন্য ট্যাব/ডিভাইস");
+      if (localMatch && (localMatch.activeDeviceId !== deviceId || localMatch.activeSessionToken !== sessionToken || localMatch.violationAt)) {
+        handleSessionKicked(localMatch.violationByDevice || localMatch.activeDeviceName || "অন্য ট্যাব/ডিভাইস", !!localMatch.violationAt);
         return;
       }
     }
   }
 
-  // When another device takes over the session
-  function handleSessionKicked(newDevice) {
+  // When another device uses the same credentials, ALL devices are logged out automatically
+  function handleSessionKicked(newDevice, isMultiDeviceViolation = true) {
     stopSessionSentinel();
-    const isBn = typeof AppState !== "undefined" ? AppState.currentLang === "bn" : true;
 
     // Log out locally without removing registered users
     localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -267,10 +301,10 @@ const AuthManager = (function() {
     if (window.sound && typeof window.sound.playWrong === "function") window.sound.playWrong();
 
     // Show non-dismissible Device Lock Overlay
-    showDeviceConflictKickModal(newDevice);
+    showDeviceConflictKickModal(newDevice, isMultiDeviceViolation);
   }
 
-  function showDeviceConflictKickModal(newDevice) {
+  function showDeviceConflictKickModal(newDevice, isMultiDeviceViolation = true) {
     let overlay = document.getElementById("device-kick-overlay");
     if (!overlay) {
       overlay = document.createElement("div");
@@ -287,36 +321,36 @@ const AuthManager = (function() {
           <span class="conflict-alert-icon">🚫</span>
         </div>
         <h2 class="conflict-title">
-          ${isBn ? "একক-ডিভাইস সুরক্ষা সতর্কতা!" : "Single Device Policy Alert!"}
+          ${isBn ? "একাধিক ডিভাইস সুরক্ষা সতর্কতা!" : "Multi-Device Security Logout!"}
         </h2>
         <p class="conflict-subtitle">
           ${isBn 
-            ? `আপনার অ্যাকাউন্টটি অন্য একটি ডিভাইসে (<strong>${escapeHtml(newDevice)}</strong>) লগইন করা হয়েছে।` 
-            : `Your account was logged in from another device (<strong>${escapeHtml(newDevice)}</strong>).`}
+            ? `একই ইউজার আইডি ও পাসওয়ার্ড অন্য একটি ডিভাইসে (<strong>${escapeHtml(newDevice)}</strong>) ব্যবহার করা হয়েছে।` 
+            : `Your credentials were used on another device (<strong>${escapeHtml(newDevice)}</strong>).`}
         </p>
 
         <div class="conflict-policy-notice">
           <div class="policy-item">
             <span class="p-icon">🔒</span>
             <div class="p-text">
-              <strong>${isBn ? "একাধিক ডিভাইসে নিষিদ্ধ:" : "Concurrent login prohibited:"}</strong>
+              <strong>${isBn ? "এট-এ-টাইম ১ ডিভাইস নীতি:" : "Strict Single-Device Policy:"}</strong>
               ${isBn 
-                ? "আমাদের নিরাপত্তা নীতি অনুযায়ী একই আইডি দিয়ে এট-এ-টাইম একাধিক ডিভাইসে ব্যবহার করা সম্পূর্ণ নিষিদ্ধ।" 
-                : "According to academy security rules, one account can only be active on one device at a time."}
+                ? "যেকোনো ডিভাইস থেকে লগইন করা গেলেও এট-এ-টাইম শুধু ১টি ডিভাইসে ব্যবহার করা যায়। একাধিক ডিভাইসে একই আইডি-পাসওয়ার্ড ব্যবহার করলে সব ডিভাইস স্বয়ংক্রিয়ভাবে লগআউট হয়ে যায়।" 
+                : "Only one device can be active at a time. Using the same credentials on multiple devices automatically logs out all devices."}
             </div>
           </div>
           <div class="policy-item">
             <span class="p-icon">⚡</span>
             <div class="p-text">
               ${isBn 
-                ? "এই ডিভাইসটির সেশন স্বয়ংক্রিয়ভাবে সমাপ্ত করা হয়েছে।" 
-                : "Your session on this device has been automatically closed."}
+                ? "নিরাপত্তার স্বার্থে আপনার সব ডিভাইসের সেশন স্বয়ংক্রিয়ভাবে লগআউট করা হয়েছে। অন্য ডিভাইস বন্ধ করে পুনরায় শুধু ১টি ডিভাইসে লগইন করুন।" 
+                : "All active device sessions have been automatically logged out. Close other sessions and login on one device."}
             </div>
           </div>
         </div>
 
         <button class="auth-submit-btn" id="btn-relogin-this-device">
-          <span>🔑</span> ${isBn ? "পুনরায় এই ডিভাইসে লগইন করুন" : "Re-login on this Device"}
+          <span>🔑</span> ${isBn ? "পুনরায় লগইন করুন (১টি ডিভাইসে)" : "Re-login on One Device"}
         </button>
       </div>
     `;
@@ -387,8 +421,8 @@ const AuthManager = (function() {
           <h2 class="auth-brand-title">NIHONGO ACADEMY</h2>
           <p class="auth-brand-subtitle">
             ${isBn 
-              ? "জাপানি ভাষা শিক্ষার সম্পূর্ণ প্ল্যাটফর্মে স্বাগতম। এক আইডি এট-এ-টাইম শুধু ১টি ডিভাইসে ব্যবহারযোগ্য।" 
-              : "Welcome to the academy. Single-device security policy enforced."}
+              ? "যেকোনো ডিভাইস থেকে লগইন করুন। তবে এট-এ-টাইম ১টি ডিভাইসেই সক্রিয় থাকা যাবে—একাধিক ডিভাইসে ব্যবহার করলে সব ডিভাইসে স্বয়ংক্রিয়ভাবে লগআউট হয়ে যাবে।" 
+              : "Login from any device. Strict 1-device-at-a-time policy enforced."}
           </p>
           <div class="auth-current-device-chip">
             <span>💻 এই ডিভাইস:</span> <strong>${escapeHtml(currentDevice)}</strong>
@@ -507,8 +541,8 @@ const AuthManager = (function() {
           <div class="auth-single-device-notice">
             <span class="notice-icon">🛡️</span>
             <span>${isBn 
-              ? "নিবন্ধনের পর আপনার এই অ্যাকাউন্টটি সুরক্ষার স্বার্থে এট-এ-টাইম মাত্র ১টি ডিভাইসে ব্যবহার করা যাবে।" 
-              : "For security, this account can be used on only one device at a time."}</span>
+              ? "রেজিস্ট্রেশনের পর যেকোনো ডিভাইস থেকে লগইন করা যাবে, তবে এট-এ-টাইম শুধু ১টি ডিভাইস চলবে। একাধিক ডিভাইসে একসাথে লগইন করলে সব ডিভাইস স্বয়ংক্রিয়ভাবে লগআউট হয়ে যাবে।" 
+              : "You can login from any device, one device at a time. Concurrent multi-device logins automatically log out all devices."}</span>
           </div>
 
           <button type="submit" class="auth-submit-btn">
@@ -571,90 +605,139 @@ const AuthManager = (function() {
       await executeLogin(identifier, password, false);
     };
 
-    async function executeLogin(identifier, password, forceTransfer = false) {
+    async function executeLogin(identifier, password) {
       alertBox.style.display = "none";
       if (conflictBox) conflictBox.style.display = "none";
 
-      const deviceId = getDeviceId();
-      const deviceName = getDeviceInfo();
+      const loginBtn = loginForm.querySelector('button[type="submit"]');
+      const originalBtnHtml = loginBtn ? loginBtn.innerHTML : "";
+      if (loginBtn) {
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = isBn ? "⏳ যাচাই করা হচ্ছে..." : "⏳ Verifying...";
+      }
 
-      // Try Server API first
-      const apiRes = await apiCall("/api/auth/login", "POST", {
-        identifier,
-        password,
-        deviceId,
-        deviceName,
-        forceTransfer
-      });
+      try {
+        const deviceId = getDeviceId();
+        const deviceName = getDeviceInfo();
 
-      if (apiRes) {
-        // If conflict detected (already active on another device)
-        if (apiRes.conflict) {
-          showConflictPrompt(identifier, password, apiRes.activeDevice);
+        // 1. Try Firebase Cloud Auth + Firestore first (if configured)
+        if (isCloudEnabled()) {
+          const cloudRes = await MnaCloudAuth.login({
+            identifier,
+            password,
+            deviceId,
+            deviceName
+          });
+
+          if (cloudRes) {
+            if (cloudRes.multiDeviceViolation) {
+              showMultiDeviceViolationBox(cloudRes.activeDevice, cloudRes.message);
+              return;
+            }
+
+            if (!cloudRes.success) {
+              showError(cloudRes.message || (isBn ? "ভুল তথ্য প্রদান করেছেন!" : "Login failed."));
+              return;
+            }
+
+            setCurrentUser(cloudRes.user, cloudRes.sessionToken);
+            finalizeLoginSuccess(cloudRes.user, isBn);
+            return;
+          }
+        }
+
+        // 2. Try local Node Server API if running
+        const apiRes = await apiCall("/api/auth/login", "POST", {
+          identifier,
+          password,
+          deviceId,
+          deviceName
+        });
+
+        if (apiRes) {
+          if (apiRes.multiDeviceViolation || apiRes.conflict) {
+            showMultiDeviceViolationBox(apiRes.activeDevice, apiRes.message);
+            return;
+          }
+
+          if (!apiRes.success) {
+            showError(apiRes.message || (isBn ? "ভুল তথ্য প্রদান করেছেন!" : "Login failed."));
+            return;
+          }
+
+          setCurrentUser(apiRes.user, apiRes.sessionToken);
+          notifySessionTakeover(apiRes.user.id, deviceId, deviceName, true);
+          finalizeLoginSuccess(apiRes.user, isBn);
           return;
         }
 
-        if (!apiRes.success) {
-          showError(apiRes.message || (isBn ? "ভুল তথ্য প্রদান করেছেন!" : "Login failed."));
+        // 3. Offline / LocalStorage fallback (same-browser multi-tab detection)
+        const users = getRegisteredUsers();
+        const cleanId = identifier.trim().toLowerCase();
+        const cleanPhone = cleanId.replace(/[\s\-\(\)]/g, "");
+
+        const user = users.find(u =>
+          (u.email.toLowerCase() === cleanId || u.phone === cleanId || u.phone.replace(/[\s\-\(\)]/g, "") === cleanPhone) &&
+          u.password === password
+        );
+
+        if (!user) {
+          showError(isBn ? "ভুল ইমেইল/ফোন নম্বর বা পাসওয়ার্ড! অনুগ্রহ করে সঠিক তথ্য দিন।" : "Invalid credentials! Please try again.");
           return;
         }
 
-        // Login success via API
-        setCurrentUser(apiRes.user, apiRes.sessionToken);
-        notifySessionTakeover(apiRes.user.id, deviceId, deviceName);
-        finalizeLoginSuccess(apiRes.user, isBn, apiRes.transferred);
-        return;
+        if (user.activeDeviceId && user.activeDeviceId !== deviceId) {
+          const prevDev = user.activeDeviceName || "অন্য একটি ডিভাইস";
+          user.activeDeviceId = null;
+          user.activeDeviceName = null;
+          user.activeSessionToken = null;
+          user.violationAt = Date.now();
+          user.violationByDevice = deviceName;
+          saveUsers(users);
+          setCurrentUser(null);
+          notifyMultiDeviceLogoutAll(user.id, deviceId, deviceName);
+          showMultiDeviceViolationBox(prevDev);
+          return;
+        }
+
+        const sessionToken = "tok_" + Date.now() + "_" + Math.random().toString(36).substring(2, 10);
+        user.activeDeviceId = deviceId;
+        user.activeDeviceName = deviceName;
+        user.activeSessionToken = sessionToken;
+        user.violationAt = null;
+        user.violationByDevice = null;
+        user.lastActive = Date.now();
+        saveUsers(users);
+
+        setCurrentUser(user, sessionToken);
+        finalizeLoginSuccess(user, isBn);
+      } finally {
+        if (loginBtn) {
+          loginBtn.disabled = false;
+          loginBtn.innerHTML = originalBtnHtml;
+        }
       }
-
-      // Offline / LocalStorage fallback
-      const users = getRegisteredUsers();
-      const cleanId = identifier.trim().toLowerCase();
-      const cleanPhone = cleanId.replace(/[\s\-]/g, '');
-
-      const user = users.find(u => 
-        (u.email.toLowerCase() === cleanId || u.phone === cleanId || u.phone.replace(/[\s\-]/g, '') === cleanPhone) &&
-        u.password === password
-      );
-
-      if (!user) {
-        showError(isBn ? "ভুল ইমেইল/ফোন নম্বর বা পাসওয়ার্ড! অনুগ্রহ করে সঠিক তথ্য দিন।" : "Invalid credentials! Please try again.");
-        return;
-      }
-
-      // Check single-device conflict in local DB
-      if (user.activeDeviceId && user.activeDeviceId !== deviceId && !forceTransfer) {
-        showConflictPrompt(identifier, password, user.activeDeviceName || "অন্য একটি ডিভাইস");
-        return;
-      }
-
-      // Set device
-      const sessionToken = "tok_" + Date.now() + "_" + Math.random().toString(36).substring(2, 10);
-      user.activeDeviceId = deviceId;
-      user.activeDeviceName = deviceName;
-      user.activeSessionToken = sessionToken;
-      user.lastActive = Date.now();
-      saveUsers(users);
-
-      setCurrentUser(user, sessionToken);
-      notifySessionTakeover(user.id, deviceId, deviceName);
-      finalizeLoginSuccess(user, isBn, false);
     }
 
-    function showConflictPrompt(identifier, password, activeDevice) {
+    function showMultiDeviceViolationBox(activeDevice, customMessage = "") {
       if (conflictBox) {
         conflictBox.style.display = "block";
         const msgEl = document.getElementById("conflict-box-msg");
         if (msgEl) {
-          msgEl.innerHTML = isBn 
-            ? `এই অ্যাকাউন্টটি ইতিমধ্যে <strong>${escapeHtml(activeDevice)}</strong> ডিভাইসে সক্রিয় রয়েছে। নীতি অনুযায়ী একই আইডি দিয়ে এট-এ-টাইম একাধিক ডিভাইসে ব্যবহার করা যাবে না। আপনি কি পূর্ববর্তী ডিভাইসটি লগআউট করে এই ডিভাইসে শুরু করতে চান?`
-            : `This account is currently active on <strong>${escapeHtml(activeDevice)}</strong>. Single device policy allows only one device at a time. Do you want to terminate the previous session and continue here?`;
+          msgEl.innerHTML = customMessage
+            ? escapeHtml(customMessage)
+            : (isBn
+              ? `এই অ্যাকাউন্টটি ইতিমধ্যে <strong>${escapeHtml(activeDevice || "অন্য একটি ডিভাইস")}</strong> ডিভাইসে লগইন করা ছিল। একাধিক ডিভাইসে একই আইডি-পাসওয়ার্ড ব্যবহার করায় নিরাপত্তার স্বার্থে <strong>সব ডিভাইস থেকে স্বয়ংক্রিয়ভাবে লগআউট</strong> করা হয়েছে! সব ডিভাইস বন্ধ করে পুনরায় শুধু ১টি ডিভাইস থেকে লগইন করুন।`
+              : `This account was already logged in on <strong>${escapeHtml(activeDevice || "another device")}</strong>. Because multiple devices used the same credentials, <strong>all devices have been automatically logged out</strong>.`);
         }
 
-        const confirmBtn = document.getElementById("btn-confirm-device-transfer");
-        if (confirmBtn) {
-          confirmBtn.onclick = () => {
-            executeLogin(identifier, password, true);
-          };
+        const actionsEl = conflictBox.querySelector(".conflict-box-actions");
+        if (actionsEl) {
+          actionsEl.innerHTML = `
+            <button type="button" class="btn-conflict-dismiss" id="btn-cancel-device-transfer" style="width:100%;">
+              ${isBn ? "বুঝেছি — ১টি ডিভাইসে পুনরায় লগইন করবো" : "Understood — Re-login on 1 Device"}
+            </button>
+          `;
         }
 
         const cancelBtn = document.getElementById("btn-cancel-device-transfer");
@@ -664,35 +747,36 @@ const AuthManager = (function() {
           };
         }
 
+        conflictBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
         if (window.sound && typeof window.sound.playWrong === "function") window.sound.playWrong();
       }
     }
 
-    function finalizeLoginSuccess(user, isBn, transferred = false) {
+    function finalizeLoginSuccess(user, isBn) {
       hideAuthModal();
       if (window.sound) window.sound.playCorrect();
-      
-      const transferMsg = transferred 
-        ? (isBn ? " (পূর্ববর্তী ডিভাইস থেকে সেশন স্থানান্তর হয়েছে)" : " (Session transferred from other device)") 
-        : "";
-      showToast(isBn ? `স্বাগতম, ${user.name}! সফলভাবে লগইন হয়েছে${transferMsg}।` : `Welcome back, ${user.name}!${transferMsg}`);
-      
+      showToast(isBn ? `স্বাগতম, ${user.name}! সফলভাবে লগইন হয়েছে।` : `Welcome back, ${user.name}!`);
+
       if (typeof HomeHub !== "undefined" && typeof HomeHub.updateUserGreeting === "function") {
         HomeHub.updateUserGreeting();
       }
     }
 
-    function notifySessionTakeover(userId, deviceId, deviceName) {
+    function notifySessionTakeover(userId, deviceId, deviceName, logoutAll = false) {
       if (broadcastChannel) {
         try {
           broadcastChannel.postMessage({
-            type: "SESSION_TAKEOVER",
+            type: logoutAll ? "MULTI_DEVICE_LOGOUT_ALL" : "SESSION_TAKEOVER",
             userId,
             deviceId,
             deviceName
           });
         } catch (e) {}
       }
+    }
+
+    function notifyMultiDeviceLogoutAll(userId, deviceId, deviceName) {
+      notifySessionTakeover(userId, deviceId, deviceName, true);
     }
 
     // Signup Form Submission
@@ -732,75 +816,118 @@ const AuthManager = (function() {
       const deviceId = getDeviceId();
       const deviceName = getDeviceInfo();
 
-      // Try Server API first
-      const apiRes = await apiCall("/api/auth/register", "POST", {
-        name,
-        email,
-        phone,
-        password: pass,
-        deviceId,
-        deviceName
-      });
+      const signupBtn = signupForm.querySelector('button[type="submit"]');
+      const originalBtnHtml = signupBtn ? signupBtn.innerHTML : "";
+      if (signupBtn) {
+        signupBtn.disabled = true;
+        signupBtn.innerHTML = isBn ? "⏳ নিবন্ধন হচ্ছে..." : "⏳ Registering...";
+      }
 
-      if (apiRes) {
-        if (!apiRes.success) {
-          showError(apiRes.message || (isBn ? "রেজিস্ট্রেশন ব্যর্থ হয়েছে।" : "Registration failed."));
+      try {
+        // 1. Try Firebase Cloud Auth + Firestore first (if configured)
+        if (isCloudEnabled()) {
+          const cloudRes = await MnaCloudAuth.register({
+            name,
+            email,
+            phone,
+            password: pass,
+            deviceId,
+            deviceName
+          });
+
+          if (cloudRes) {
+            if (!cloudRes.success) {
+              showError(cloudRes.message || (isBn ? "রেজিস্ট্রেশন ব্যর্থ হয়েছে।" : "Registration failed."));
+              return;
+            }
+
+            setCurrentUser(cloudRes.user, cloudRes.sessionToken);
+            hideAuthModal();
+
+            if (window.sound) window.sound.playCorrect();
+            showToast(isBn ? `অভিনন্দন ${name}! রেজিস্ট্রেশন সম্পন্ন হয়েছে। যেকোনো ডিভাইস থেকে লগইন করতে পারবেন।` : `Registration successful, welcome ${name}!`);
+
+            if (typeof HomeHub !== "undefined" && typeof HomeHub.updateUserGreeting === "function") {
+              HomeHub.updateUserGreeting();
+            }
+            return;
+          }
+        }
+
+        // 2. Try local Node Server API if running
+        const apiRes = await apiCall("/api/auth/register", "POST", {
+          name,
+          email,
+          phone,
+          password: pass,
+          deviceId,
+          deviceName
+        });
+
+        if (apiRes) {
+          if (!apiRes.success) {
+            showError(apiRes.message || (isBn ? "রেজিস্ট্রেশন ব্যর্থ হয়েছে।" : "Registration failed."));
+            return;
+          }
+
+          setCurrentUser(apiRes.user, apiRes.sessionToken);
+          hideAuthModal();
+
+          if (window.sound) window.sound.playCorrect();
+          showToast(isBn ? `অভিনন্দন ${name}! রেজিস্ট্রেশন সম্পন্ন হয়েছে। আপনার এই ডিভাইসে অ্যাকাউন্ট যুক্ত করা হয়েছে।` : `Registration successful, welcome ${name}!`);
+
+          if (typeof HomeHub !== "undefined" && typeof HomeHub.updateUserGreeting === "function") {
+            HomeHub.updateUserGreeting();
+          }
           return;
         }
 
-        // Registration success via API
-        setCurrentUser(apiRes.user, apiRes.sessionToken);
-        notifySessionTakeover(apiRes.user.id, deviceId, deviceName);
+        // 3. Offline / LocalStorage fallback
+        const cleanPhone = phone.replace(/[\s\-\(\)]/g, "");
+        const users = getRegisteredUsers();
+        const existingEmail = users.find(u => u.email.toLowerCase() === email);
+        if (existingEmail) {
+          showError(isBn ? "এই ইমেইলটি ইতিমধ্যে ব্যবহৃত হয়েছে! লগইন করুন।" : "This email is already registered. Please login.");
+          return;
+        }
+
+        const existingPhone = users.find(u => u.phone.replace(/[\s\-\(\)]/g, "") === cleanPhone);
+        if (existingPhone) {
+          showError(isBn ? "এই ফোন নম্বরটি ইতিমধ্যে নিবন্ধিত!" : "This phone number is already registered.");
+          return;
+        }
+
+        const sessionToken = "tok_" + Date.now() + "_" + Math.random().toString(36).substring(2, 10);
+        const newUser = {
+          id: "usr_" + Date.now(),
+          name,
+          email,
+          phone: cleanPhone,
+          password: pass,
+          activeDeviceId: deviceId,
+          activeDeviceName: deviceName,
+          activeSessionToken: sessionToken,
+          violationAt: null,
+          lastActive: Date.now(),
+          createdAt: new Date().toISOString()
+        };
+
+        users.push(newUser);
+        saveUsers(users);
+        setCurrentUser(newUser, sessionToken);
         hideAuthModal();
 
         if (window.sound) window.sound.playCorrect();
-        showToast(isBn ? `অভিনন্দন ${name}! রেজিস্ট্রেশন সম্পন্ন হয়েছে। আপনার এই ডিভাইসে অ্যাকাউন্ট যুক্ত করা হয়েছে।` : `Registration successful, welcome ${name}!`);
+        showToast(isBn ? `অভিনন্দন ${name}! রেজিস্ট্রেশন সম্পন্ন হয়েছে।` : `Registration successful, welcome ${name}!`);
 
         if (typeof HomeHub !== "undefined" && typeof HomeHub.updateUserGreeting === "function") {
           HomeHub.updateUserGreeting();
         }
-        return;
-      }
-
-      // Offline / LocalStorage fallback
-      const users = getRegisteredUsers();
-      const existingEmail = users.find(u => u.email.toLowerCase() === email);
-      if (existingEmail) {
-        showError(isBn ? "এই ইমেইলটি ইতিমধ্যে ব্যবহৃত হয়েছে! লগইন করুন।" : "This email is already registered. Please login.");
-        return;
-      }
-
-      const existingPhone = users.find(u => u.phone === phone);
-      if (existingPhone) {
-        showError(isBn ? "এই ফোন নম্বরটি ইতিমধ্যে নিবন্ধিত!" : "This phone number is already registered.");
-        return;
-      }
-
-      const sessionToken = "tok_" + Date.now() + "_" + Math.random().toString(36).substring(2, 10);
-      const newUser = {
-        id: "usr_" + Date.now(),
-        name,
-        email,
-        phone,
-        password: pass,
-        activeDeviceId: deviceId,
-        activeDeviceName: deviceName,
-        activeSessionToken: sessionToken,
-        lastActive: Date.now(),
-        createdAt: new Date().toISOString()
-      };
-
-      users.push(newUser);
-      saveUsers(users);
-      setCurrentUser(newUser, sessionToken);
-      notifySessionTakeover(newUser.id, deviceId, deviceName);
-      hideAuthModal();
-
-      if (window.sound) window.sound.playCorrect();
-      showToast(isBn ? `অভিনন্দন ${name}! রেজিস্ট্রেশন সম্পন্ন হয়েছে।` : `Registration successful, welcome ${name}!`);
-
-      if (typeof HomeHub !== "undefined" && typeof HomeHub.updateUserGreeting === "function") {
-        HomeHub.updateUserGreeting();
+      } finally {
+        if (signupBtn) {
+          signupBtn.disabled = false;
+          signupBtn.innerHTML = originalBtnHtml;
+        }
       }
     };
 
@@ -825,7 +952,11 @@ const AuthManager = (function() {
     const deviceId = getDeviceId();
 
     if (user) {
-      // Notify server to clear active device
+      if (isCloudEnabled()) {
+        await MnaCloudAuth.logout(user.id, deviceId);
+      }
+
+      // Notify Node server if present
       await apiCall("/api/auth/logout", "POST", {
         userId: user.id,
         deviceId
@@ -891,6 +1022,7 @@ const AuthManager = (function() {
       showAuthModal("login");
     } else {
       startSessionSentinel();
+      checkSessionHealth();
     }
   }
 
