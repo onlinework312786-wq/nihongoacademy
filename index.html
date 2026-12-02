@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#DC2626">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="google" content="notranslate">
+  <title>NIHONGO ACADEMY | কানজি মাষ্টার</title>
+  
+  <!-- Preconnect to Drive CDN & Google Studio TTS for instant loading -->
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://drive.google.com" crossorigin>
+  <link rel="preconnect" href="https://translate.google.com" crossorigin>
+  
+  <!-- Favicon icon using Japanese Torii SVG -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛩️</text></svg>">
+  
+  <!-- CSS Stylesheet -->
+    <!-- Progressive Web App (PWA) Manifest & Icons -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="assets/icons/icon-512.png">
+  
+  <link rel="stylesheet" href="css/style.css?v=5.0.0">
+</head>
+<body>
+
+  <!-- Site-Wide Watermark Overlay -->
+  <div id="site-watermark-overlay" class="site-watermark-overlay" aria-hidden="true"></div>
+
+  <!-- Top Utility Bar: XP, Streak, Language & Audio -->
+  <header class="top-nav-bar">
+    <div class="top-nav-brand" id="top-nav-brand" style="cursor: pointer;" title="হোম ড্যাশবোর্ড / Home">
+      <span class="torii-icon">⛩️</span>
+      <span>NIHONGO ACADEMY</span>
+    </div>
+
+    <div class="user-progress-bar">
+      <!-- 1. Live Online Users Counter (green glowing dot + number only) -->
+      <div class="stat-chip live-traffic-chip" id="live-users-badge" title="বর্তমানে সক্রিয় শিক্ষার্থী">
+        <span class="live-pulse-dot"></span>
+        <span id="live-online-count">১</span>
+      </div>
+
+      <!-- 2. Furigana & Romaji Reading Toggles (beside profile icon) -->
+      <div class="header-reading-toggles" id="header-reading-toggles">
+        <button type="button" class="header-toggle-pill btn-toggle-furigana active" id="header-furigana-toggle-btn" onclick="toggleFurigana()" title="ফুরিগানা চালু/বন্ধ করুন / Toggle Furigana">
+          <span class="pill-icon">ふ</span>
+          <span class="furigana-btn-text">ফুরিগানা: চালু</span>
+        </button>
+        <button type="button" class="header-toggle-pill btn-toggle-romaji active" id="header-romaji-toggle-btn" onclick="toggleRomaji()" title="রোমাজি চালু/বন্ধ করুন / Toggle Romaji">
+          <span class="pill-icon">Aa</span>
+          <span class="romaji-btn-text">রোমাজি: চালু</span>
+        </button>
+      </div>
+
+      <!-- 3. Profile Avatar Button & Comprehensive Dropdown Menu -->
+      <div class="nav-profile-wrapper" id="nav-profile-wrapper">
+        <button type="button" class="nav-profile-icon-btn" id="nav-profile-icon-btn" aria-haspopup="true" aria-expanded="false" title="প্রোফাইল মেনু ও সেটিংস">
+          <span class="avatar-circle" id="nav-avatar-circle">👤</span>
+          <span class="owner-crown-indicator" id="nav-owner-crown" style="display: none;" title="সাইটের মালিক">👑</span>
+        </button>
+
+        <!-- Profile Dropdown Menu -->
+        <div class="nav-profile-dropdown" id="nav-profile-dropdown" style="display: none;">
+          <!-- Header Profile Info -->
+          <div class="npd-header">
+            <div class="npd-avatar-wrap">
+              <span class="npd-avatar-large" id="npd-avatar-icon">👤</span>
+            </div>
+            <div class="npd-user-info">
+              <div class="npd-user-name" id="npd-user-name">মাহন বিশ্বাস</div>
+              <div class="npd-user-role">
+                <span class="npd-role-tag" id="npd-role-tag">🎓 শিক্ষার্থী মোড</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="npd-divider"></div>
+
+          <!-- Streak & XP Cards -->
+          <div class="npd-stats-card">
+            <div class="npd-stat-box streak-box" title="প্রতিদিনের অনুশীলনের স্ট্রিক">
+              <span class="npd-stat-icon">🔥</span>
+              <div class="npd-stat-val">
+                <strong id="npd-streak-val">1</strong> <span data-i18n="npdDays">দিন</span>
+              </div>
+              <div class="npd-stat-label" data-i18n="npdStreakLabel">দিনের স্ট্রিক</div>
+            </div>
+            <div class="npd-stat-box xp-box" title="মোট অর্জিত পয়েন্ট ও লেভেল">
+              <span class="npd-stat-icon">⭐</span>
+              <div class="npd-stat-val">
+                <strong id="npd-xp-val">0</strong> XP
+              </div>
+              <div class="npd-stat-label" id="npd-level-label">লেভেল ১ • শিক্ষানবিস</div>
+            </div>
+          </div>
+
+          <div class="npd-divider"></div>
+
+          <!-- Theme Selection -->
+          <div class="npd-section">
+            <div class="npd-section-title">
+              <span>🎨</span> <span data-i18n="themeTitle">পছন্দের থিম নির্বাচন</span>
+            </div>
+            <div class="npd-theme-grid" id="npd-theme-grid">
+              <!-- Populated dynamically by ThemeManager in js/theme.js -->
+            </div>
+          </div>
+
+          <div class="npd-divider"></div>
+
+          <!-- Language Switcher -->
+          <div class="npd-section">
+            <div class="npd-section-title">
+              <span>🌐</span> <span data-i18n="langSwitchTitle">ভাষা পরিবর্তন (Language)</span>
+            </div>
+            <div class="npd-lang-segmented">
+              <button type="button" class="npd-lang-btn bn active" id="npd-lang-bn" onclick="toggleLanguage('bn')">
+                <span>🇧🇩</span> বাংলা
+              </button>
+              <button type="button" class="npd-lang-btn en" id="npd-lang-en" onclick="toggleLanguage('en')">
+                <span>🇬🇧</span> English
+              </button>
+            </div>
+          </div>
+
+          <!-- Owner / Admin Mode Switcher (Visible for Owner / Admin) -->
+          <div class="npd-divider" id="npd-owner-divider" style="display: none;"></div>
+          <div class="npd-section npd-mode-section" id="npd-owner-section" style="display: none;">
+            <div class="npd-section-title">
+              <span>👑</span> <span>মোড পরিবর্তন</span>
+            </div>
+            <button type="button" class="npd-mode-toggle-btn" id="npd-mode-toggle-btn" onclick="toggleViewMode()">
+              <span class="mode-icon" id="npd-mode-icon">👑</span>
+              <span class="mode-text" id="npd-mode-text">মালিক মোডে পরিবর্তন করুন</span>
+            </button>
+          </div>
+
+          <!-- Traffic Link (Visible in Owner Mode) -->
+          <div class="npd-section" id="npd-traffic-section" style="display: none;">
+            <button type="button" class="npd-action-link" id="npd-traffic-link">
+              <span>📊</span> <span>লাইভ ট্রাফিক ও অ্যানালিটিক্স রিপোর্ট</span>
+              <span class="arrow">➔</span>
+            </button>
+          </div>
+
+          <div class="npd-divider"></div>
+
+          <!-- Logout Button -->
+          <div class="npd-footer">
+            <button type="button" class="npd-logout-btn" id="npd-logout-btn">
+              <span>🚪</span> <span id="npd-logout-text">লগ-আউট</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Owner Header Quick Bar (Visible only in Owner Mode) -->
+      <div class="owner-header-controls" id="owner-header-controls" style="display: none;">
+        <span class="owner-badge-pill" title="সাইটের মালিক মোড সক্রিয়">👑 মালিক মোড</span>
+        <button id="nav-traffic-btn" class="nav-traffic-chip" title="লাইভ ট্রাফিক দেখুন / View Traffic">
+          <span class="traffic-icon">📊</span>
+          <span class="traffic-text">ট্রাফিক</span>
+        </button>
+      </div>
+
+      <!-- PWA Install App Button -->
+      <button class="btn-install-pwa" id="btn-install-app" style="display: none;" title="মোবাইলে অ্যাপ ইনস্টল করুন / Install App">
+        📲 <span class="install-text">অ্যাপ ইনস্টল</span>
+      </button>
+
+      <!-- Legacy hidden fallbacks to avoid any null references in other modules -->
+      <div class="stat-chip" id="user-streak-badge" style="display: none;">🔥 <strong>1</strong></div>
+      <div class="stat-chip xp-chip" id="user-xp-badge" style="display: none;">⭐ <strong>0</strong> XP</div>
+      <div class="theme-picker-wrapper" id="theme-picker-wrapper" style="display: none;">
+        <button class="theme-btn" id="theme-toggle-btn"><span id="theme-btn-icon">⛩️</span><span id="theme-btn-label">থিম</span></button>
+        <div id="theme-dropdown-menu"><div id="theme-list"></div></div>
+      </div>
+      <div class="lang-switch-capsule" id="lang-switch-capsule" style="display: none;">
+        <span id="lang-pill-bn"></span><span id="lang-pill-en"></span>
+      </div>
+      <div class="mobile-lang-dropdown-wrap" id="mobile-lang-dropdown-wrap" style="display: none;">
+        <select id="mobile-lang-select"><option value="bn">বাংলা</option><option value="en">English</option></select>
+      </div>
+    </div>
+  </header>
+
+  
+
+
+  <!-- Hero Branding Header with Animated Heading -->
+  <section class="hero-header">
+    <div class="brand-title-wrap">
+      <h1 class="brand-main-title" data-i18n="siteTitle">
+        NIHONGO ACADEMY
+      </h1>
+      <p class="brand-subtitle">
+        <span class="badge-highlight" data-i18n="subtitle">এসো সহজে জাপানি ভাষা শিখি, কানজি মাষ্টার</span>
+      </p>
+      <div class="brand-slogan-wrap">
+        <span class="brand-slogan-pill">
+          <span class="slogan-sparkle">✨</span>
+          <span class="slogan-text">“Practice Makes A Man Perfect. So, Keep Practicing Every Day.”</span>
+          <span class="slogan-sparkle">✨</span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Task Bar Navigation (Hidden on Home Hub, shown on inner sections) -->
+  <nav class="main-taskbar" id="main-taskbar" style="display: none;">
+    <button class="nav-tab-btn active" id="tab-home">
+      <span class="icon">🏠</span>
+      <span data-i18n="tabHome">হোম ড্যাশবোর্ড</span>
+    </button>
+    <button class="nav-tab-btn" id="tab-learn">
+      <span class="icon">📖</span>
+      <span data-i18n="tabLearn">পড়া ও প্র্যাকটিস</span>
+    </button>
+    <button class="nav-tab-btn" id="tab-vocab">
+      <span class="icon">📚</span>
+      <span data-i18n="tabVocab">শব্দভাণ্ডার</span>
+    </button>
+    <button class="nav-tab-btn" id="tab-quiz">
+      <span class="icon">🏆</span>
+      <span data-i18n="tabQuiz">কুইজ পরীক্ষা</span>
+    </button>
+    <button class="nav-tab-btn" id="tab-mock">
+      <span class="icon">⏱️</span>
+      <span data-i18n="tabMock">JLPT & JFT-A2 MOCK TEST</span>
+    </button>
+    <button class="nav-tab-btn" id="tab-leaderboard">
+      <span class="icon">🥇</span>
+      <span data-i18n="tabLeaderboard">লিডারবোর্ড</span>
+    </button>
+    <button class="nav-tab-btn" id="tab-feedback">
+      <span class="icon">💬</span>
+      <span data-i18n="tabFeedback">মতামত ও রিভিউ</span>
+    </button>
+    <button class="nav-tab-btn" id="tab-analytics">
+      <span class="icon">📊</span>
+      <span data-i18n="tabAnalytics">ট্রাফিক ও রিপোর্ট</span>
+    </button>
+  </nav>
+
+  <!-- ===================================================================
+       HOME HUB: 10 FLASHCARD TILES & LEVEL DIRECTORY
+       =================================================================== -->
+  <main id="section-home-hub" class="app-page-view">
+    <div class="home-hub-wrapper">
+      
+
+      <!-- Universal Global Search Bar (Kanji + Vocabulary across whole site) -->
+      <div class="home-universal-search-section">
+        <div class="universal-search-box">
+          <span class="us-search-icon">🔍</span>
+          <input 
+            type="text" 
+            id="home-global-search-input" 
+            class="universal-search-input" 
+            placeholder="কানজি বা ভোকাবুলারি সার্চ করুন (যেমন: わたし, 日, 私, বই, book...)" 
+            autocomplete="off"
+            oninput="GlobalSearch.handleInput(this.value)"
+            spellcheck="false"
+          />
+          <button id="global-search-clear-btn" class="us-clear-btn" style="display: none;" onclick="GlobalSearch.clearSearch()" title="মুছে ফেলুন">✕</button>
+        </div>
+
+        <!-- Live Search Results Container -->
+        <div id="home-search-results-panel" class="universal-results-panel" style="display: none;">
+          <div class="us-results-header">
+            <div class="us-filter-tabs">
+              <button class="us-tab-btn active" data-filter="all" onclick="GlobalSearch.setFilter('all')">
+                🌐 <span id="us-count-all">সকল ফলাফল (0)</span>
+              </button>
+              <button class="us-tab-btn" data-filter="kanji" onclick="GlobalSearch.setFilter('kanji')">
+                ㊙️ <span id="us-count-kanji">কানজি (0)</span>
+              </button>
+              <button class="us-tab-btn" data-filter="vocab" onclick="GlobalSearch.setFilter('vocab')">
+                📚 <span id="us-count-vocab">ভোকাবুলারি (0)</span>
+              </button>
+            </div>
+            <button class="us-close-results-btn" onclick="GlobalSearch.closeResults()" title="ফলাফল বন্ধ করুন">
+              ✕ ফলাফল বন্ধ করুন
+            </button>
+          </div>
+
+          <div id="us-results-content" class="us-results-content">
+            <!-- Dynamically populated by js/search.js -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 10 Colorful Flashcards Grid (Rendered dynamically by js/home.js) -->
+      <div class="home-hub-cards-grid home-flashcards-grid" id="home-hub-cards-container">
+        <!-- 10 Flashcards injected here by HomeHub.renderHomeHub() -->
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       LEVEL HUB: KANJI, VOCABULARY, GRAMMAR, RENSHUU DASHBOARD
+       =================================================================== -->
+  <main id="section-level-hub" class="app-page-view" style="display: none;">
+    <!-- Rendered dynamically by HomeHub.openLevelHub() -->
+  </main>
+
+  <!-- ===================================================================
+       TAB 1: (ক) পড়া ও প্র্যাকটিস (LEARN & PRACTICE)
+       =================================================================== -->
+  <main id="section-learn-practice" class="app-page-view" style="display: none;">
+    <!-- Universal Top Navigation: পেছনে ও হোম পেজ -->
+    <div class="universal-nav-topbar">
+      <div class="univ-nav-left">
+        <button class="univ-back-btn" onclick="NavigationManager.goBack()" title="পূর্বের পেজে ফিরুন">
+          <span class="icon">⬅</span>
+          <span data-i18n="btnBack">পেছনে</span>
+        </button>
+        <button class="univ-home-btn" onclick="NavigationManager.goHome()" title="মেইন হোম পেজে সরাসরি ফিরুন">
+          <span class="icon">🏠</span>
+          <span data-i18n="btnHome">হোম পেজ</span>
+        </button>
+      </div>
+      <div class="univ-page-title-badge">
+        <span>⛩️</span>
+        <span data-i18n="kanjiPracticeBadge">কানজি প্র্যাকটিস বোর্ড</span>
+      </div>
+    </div>
+    
+    <!-- Controls Bar: Kanji Level, Kanji List, Search, Play Animation -->
+    <div class="controls-bar-container">
+      <div class="controls-card">
+        
+        <!-- 1. কানজি লেভেল ড্রপডাউন -->
+        <div class="control-item control-level-wrap">
+          <label class="control-label" for="level-select" data-i18n="levelLabel">কানজি লেভেল:</label>
+          <select id="level-select" class="custom-select"></select>
+        </div>
+
+        <!-- 2. কানজি তালিকা ড্রপডাউন -->
+        <div class="control-item control-kanji-wrap">
+          <label class="control-label" for="kanji-select" data-i18n="kanjiListLabel">কানজি তালিকা:</label>
+          <select id="kanji-select" class="custom-select"></select>
+        </div>
+
+        <!-- 3. খুঁজুন সার্চ বক্স -->
+        <div class="search-box-group control-search-wrap">
+          <input type="text" id="search-input" class="search-input" placeholder="কানজি, অর্থ বা উচ্চারণ খুঁজুন...">
+          <button id="search-btn" class="btn-primary">
+            <span>🔍</span>
+            <span data-i18n="searchBtn">খুঁজুন</span>
+          </button>
+        </div>
+
+        <!-- 4. অ্যানিমেশন চালান ও রিসেট বাটন -->
+        <div class="anim-top-btn-group" style="display: flex; gap: 8px;">
+          <button id="play-anim-btn-top" class="btn-anim-play play-anim-trigger">
+            <span class="icon">▶</span>
+            <span data-i18n="playAnimBtn">অ্যানিমেশন চালান</span>
+          </button>
+          <button id="reset-anim-btn-top" class="btn-anim-reset reset-anim-trigger" title="অ্যানিমেশন রিসেট করুন">
+            <span class="icon">🔄</span>
+            <span data-i18n="resetAnimBtn">রিসেট</span>
+          </button>
+          <button id="btn-toggle-furigana" class="btn-toggle-furigana active" onclick="toggleFurigana()" title="ফুরিগানা চালু বা বন্ধ করুন">
+            <span class="icon">ふ</span>
+            <span class="furigana-btn-text">ফুরিগানা: চালু</span>
+          </button>
+          <button id="btn-toggle-romaji" class="btn-toggle-romaji active" onclick="toggleRomaji()" title="রোমাজি চালু বা বন্ধ করুন">
+            <span class="icon">Aa</span>
+            <span class="romaji-btn-text">রোমাজি: চালু</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Kanji Detail Main Content -->
+    <div class="kanji-detail-wrapper">
+      
+      <div class="kanji-showcase-container">
+        
+        <!-- 1. Top Sub-Navigation Header: Previous, Level Pill, Next -->
+        <div class="kanji-card-subnav">
+          <button id="prev-kanji-btn" class="demo-nav-btn prev-btn">
+            ← আগের কাঞ্জি (Previous)
+          </button>
+          
+          <div id="level-badge-text" class="demo-level-pill">
+            Level: JFT_A2
+          </div>
+          <button class="subnav-furigana-btn furigana-toggle-pill active" onclick="toggleFurigana()" title="ফুরিগানা চালু বা বন্ধ করুন">
+            <span class="icon">ふ</span>
+            <span class="furigana-btn-text">ফুরিগানা: চালু</span>
+          </button>
+          <button class="subnav-romaji-btn romaji-toggle-pill active" onclick="toggleRomaji()" title="রোমাজি চালু বা বন্ধ করুন">
+            <span class="icon">Aa</span>
+            <span class="romaji-btn-text">রোমাজি: চালু</span>
+          </button>
+          <button id="next-kanji-btn" class="demo-nav-btn next-btn">
+            পরের কাঞ্জি (Next) →
+          </button>
+        </div>
+
+        <!-- 2. The 4-Column Showcase Grid -->
+        <div class="kanji-four-col-grid">
+          
+          <!-- কলাম ১: 漢字 বিবরণ (Kanji Details) -->
+          <div class="k-col k-col-details">
+            <div class="k-col-header dark-header" data-i18n="kanjiDetailsHeader">
+              漢字 বিবরণ
+            </div>
+            
+            <div class="k-col-body">
+              <!-- Top Row: Large Character + Visual Icon Box + Pronunciation Speaker -->
+              <div class="k-glyph-row">
+                <div class="k-char-wrapper">
+                  <div id="kanji-large-char" class="k-big-char notranslate" translate="no">車</div>
+                </div>
+                <div class="k-visual-wrap">
+                  <div id="mnemonic-visual-box" class="k-visual-box">
+                    <!-- Dynamic SVG Visual representation -->
+                  </div>
+                  <button type="button" id="speak-kanji-btn" class="k-audio-side-btn" onclick="if(window.sound&&window.AppState&&AppState.currentKanji){sound.speakKanji(AppState.currentKanji);}" title="উচ্চারণ শুনুন" aria-label="উচ্চারণ শুনুন">
+                    <span class="audio-btn-icon">🔊</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Highlight Banner: Reading & Meaning -->
+              <div id="kanji-headline-bar" class="k-headline-bar">
+                <span id="headline-reading" class="notranslate" translate="no">くるま <span class="romaji-text">(kuruma)</span></span> | <span id="headline-meaning">যানবাহন</span>
+              </div>
+
+              <!-- Details Table with colored labels -->
+              <div class="k-details-table">
+                <div class="k-table-row">
+                  <div class="k-cell-label lbl-onyomi notranslate" translate="no">音読み</div>
+                  <div id="onyomi-display" class="k-cell-value notranslate" translate="no">シャ</div>
+                </div>
+                <div class="k-table-row">
+                  <div class="k-cell-label lbl-kunyomi notranslate" translate="no">訓読み</div>
+                  <div id="kunyomi-display" class="k-cell-value notranslate" translate="no">くるま</div>
+                </div>
+                <div class="k-table-row">
+                  <div class="k-cell-label lbl-meaning" data-i18n="cellMeaning">অর্থ</div>
+                  <div id="meaning-display" class="k-cell-value">গাড়ি / যানবাহন</div>
+                </div>
+                <div class="k-table-row">
+                  <div class="k-cell-label lbl-radical notranslate" translate="no">部首</div>
+                  <div id="radical-table-display" class="k-cell-value notranslate" translate="no">車 (যানবাহন)</div>
+                </div>
+                <div class="k-table-row">
+                  <div class="k-cell-label lbl-strokes" data-i18n="cellStrokes">স্ট্রোক</div>
+                  <div id="stroke-table-display" class="k-cell-value notranslate" translate="no">7 画</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- কলাম ২: অ্যানিমেশন ভিউ (Stroke Animation View) -->
+          <div class="k-col k-col-anim">
+            <div class="k-pill-header pill-anim" data-i18n="animHeader">
+              অ্যানিমেশন ভিউ
+            </div>
+            
+            <div id="stroke-anim-container" class="k-anim-box">
+              <!-- SVG with authentic Japanese pink dashed grid, colored strokes, stroke order numbers -->
+            </div>
+
+            <div class="k-col-footer k-anim-toolbar">
+              <button id="play-anim-btn-demo" class="btn-play-anim-demo play-anim-trigger">
+                <span class="icon">▶</span>
+                <span data-i18n="playAnimBtn">অ্যানিমেশন চালান</span>
+              </button>
+              <button id="reset-anim-btn-demo" class="btn-reset-anim-demo reset-anim-trigger" title="অ্যানিমেশন রিসেট করুন">
+                <span class="icon">🔄</span>
+                <span data-i18n="resetAnimBtn">রিসেট</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- কলাম ৩: প্র্যাকটিস বক্স (হাত দিয়ে লিখুন) -->
+          <div class="k-col k-col-practice">
+            <div class="k-pill-header pill-practice" data-i18n="practiceHeader">
+              প্র্যাকটিস বক্স (হাত দিয়ে লিখুন)
+            </div>
+            
+            <div class="k-practice-box">
+              <!-- Layer 1: Japanese Pink Dashed Guidelines + Ghost Kanji SVG -->
+              <svg id="practice-watermark-svg" viewBox="0 0 109 109" class="practice-watermark-svg">
+                <!-- Pink Dotted 8-Section Guideline Grid -->
+                <g stroke="#F472B6" stroke-width="0.75" stroke-dasharray="2.5,2.5">
+                  <line x1="54.5" y1="0" x2="54.5" y2="109" />
+                  <line x1="0" y1="54.5" x2="109" y2="54.5" />
+                  <line x1="0" y1="0" x2="109" y2="109" stroke="#FDA4AF" />
+                  <line x1="109" y1="0" x2="0" y2="109" stroke="#FDA4AF" />
+                  <line x1="0" y1="27.25" x2="109" y2="27.25" stroke="#FCE7F3" opacity="0.6" />
+                  <line x1="0" y1="81.75" x2="109" y2="81.75" stroke="#FCE7F3" opacity="0.6" />
+                  <line x1="27.25" y1="0" x2="27.25" y2="109" stroke="#FCE7F3" opacity="0.6" />
+                  <line x1="81.75" y1="0" x2="81.75" y2="109" stroke="#FCE7F3" opacity="0.6" />
+                </g>
+                <!-- Ghost Kanji Watermark -->
+                <g id="practice-ghost-strokes" class="practice-ghost-strokes"></g>
+              </svg>
+
+              <!-- Layer 2: Interactive Transparent HTML5 Drawing Canvas -->
+              <canvas id="practice-canvas"></canvas>
+            </div>
+
+            <!-- Practice Toolbar -->
+            <div class="k-practice-toolbar">
+              <button id="toggle-watermark-btn" class="btn-demo-watermark active">
+                👁️ <span data-i18n="watermarkOn">ছায়া কাঞ্জি: অন</span>
+              </button>
+              <button id="clear-canvas-btn" class="btn-demo-clear">
+                🗑️ <span data-i18n="clearCanvas">মুছুন</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- কলাম ৪: মূল তথ্য ও বুশু (Right Sidebar Stats) -->
+          <div class="k-col k-col-stats">
+            
+            <!-- কার্ড ০: সিরিয়াল নম্বর ও মোট কানজি -->
+            <div class="k-stat-card card-green">
+              <div class="k-stat-title" data-i18n="statSerialTitle">সিরিয়াল নম্বর</div>
+              <div id="stat-serial-count" class="k-stat-big-val notranslate" translate="no" style="color: #059669; font-size: 1.35rem; font-weight: 900;">#1 / 110</div>
+            </div>
+
+            <!-- কার্ড ১: স্ট্রোক সংখ্যা -->
+            <div class="k-stat-card card-yellow">
+              <div class="k-stat-title" data-i18n="statStrokesTitle">স্ট্রোক সংখ্যা</div>
+              <div id="stat-strokes-count" class="k-stat-big-val notranslate" translate="no">7 画</div>
+            </div>
+
+            <!-- কার্ড ২: উচ্চারণ -->
+            <div class="k-stat-card card-cyan">
+              <div class="k-stat-title" data-i18n="statReadingsTitle">উচ্চারণ</div>
+              <div id="stat-reading-box" class="k-stat-content">
+                <div id="stat-readings-text" class="reading-line-primary notranslate" translate="no">くるま (kuruma) / シャ (sha)</div>
+                <div id="stat-meaning-text" class="reading-line-meaning">— গাড়ি / যানবাহন</div>
+              </div>
+            </div>
+
+            <!-- কার্ড ৩: মূল বুশু (Radical) -->
+            <div class="k-stat-card card-purple">
+              <div class="k-stat-title" data-i18n="statRadicalTitle">মূল বুশু (Radical)</div>
+              <div id="stat-radical-symbol" class="k-radical-char notranslate" translate="no">車</div>
+              <div id="stat-radical-name" class="k-radical-meaning">(যানবাহন)</div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ২য় সেকশন: ৫টি গুরুত্বপূর্ণ শব্দ ও বাক্য উদাহরণ -->
+      <section class="section-wrapper">
+        <div class="section-title-row" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <h2 class="section-header-title" style="margin: 0;">
+            <span class="icon-circle">📝</span>
+            <span data-i18n="section2Title">৫টি গুরুত্বপূর্ণ শব্দ ও বাক্য উদাহরণ</span>
+          </h2>
+          <button class="section2-furigana-btn furigana-toggle-pill active" onclick="toggleFurigana()" title="ফুরিগানা চালু বা বন্ধ করুন">
+            <span class="icon">ふ</span>
+            <span class="furigana-btn-text">ফুরিগানা: চালু</span>
+          </button>
+          <button class="section2-romaji-btn romaji-toggle-pill active" onclick="toggleRomaji()" title="রোমাজি চালু বা বন্ধ করুন">
+            <span class="icon">Aa</span>
+            <span class="romaji-btn-text">রোমাজি: চালু</span>
+          </button>
+        </div>
+        
+        <div id="vocabulary-cards-container" class="vocab-cards-grid">
+          <!-- Populated dynamically with 5 cards -->
+        </div>
+      </section>
+
+      <!-- ৩য় সেকশন: ধাপে ধাপে একটি একটি করে স্ট্রোক অর্ডার -->
+      <section class="section-wrapper">
+        <h2 class="section-header-title">
+          <span class="icon-circle">✍️</span>
+          <span data-i18n="section3Title">ধাপে ধাপে স্ট্রোক ক্রম (Step-by-Step)</span>
+        </h2>
+
+        <div id="step-cards-container" class="step-cards-container">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- ===================================================================
+       TAB 2: (খ) শব্দভাণ্ডার ও লেসন কুইজ (VOCABULARY & CHAPTER QUIZ)
+       =================================================================== -->
+  <main id="section-vocabulary" class="app-page-view" style="display: none;">
+    <div class="vocab-wrapper">
+      <!-- Universal Top Navigation: পেছনে ও হোম পেজ -->
+      <div class="universal-nav-topbar">
+        <div class="univ-nav-left">
+          <button class="univ-back-btn" onclick="NavigationManager.goBack()" title="পূর্বের পেজে ফিরুন">
+            <span class="icon">⬅</span>
+            <span data-i18n="btnBack">পেছনে</span>
+          </button>
+          <button class="univ-home-btn" onclick="NavigationManager.goHome()" title="মেইন হোম পেজে সরাসরি ফিরুন">
+            <span class="icon">🏠</span>
+            <span data-i18n="btnHome">হোম পেজ</span>
+          </button>
+        </div>
+        <div class="univ-page-title-badge">
+          <span>📚</span>
+          <span data-i18n="vocabBadge">শব্দভাণ্ডার স্টাডি হাব</span>
+        </div>
+      </div>
+
+      <div id="vocab-main-container">
+        <!-- Rendered dynamically by js/vocab.js -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       TAB 3: (গ) কুইজ পরীক্ষা (QUIZ EXAM SYSTEM)
+       =================================================================== -->
+  <main id="section-quiz-exam" class="app-page-view" style="display: none;">
+    <div class="quiz-wrapper">
+      <!-- Universal Top Navigation: পেছনে ও হোম পেজ -->
+      <div class="universal-nav-topbar">
+        <div class="univ-nav-left">
+          <button class="univ-back-btn" onclick="NavigationManager.goBack()" title="পূর্বের পেজে ফিরুন">
+            <span class="icon">⬅</span>
+            <span data-i18n="btnBack">পেছনে</span>
+          </button>
+          <button class="univ-home-btn" onclick="NavigationManager.goHome()" title="মেইন হোম পেজে সরাসরি ফিরুন">
+            <span class="icon">🏠</span>
+            <span data-i18n="btnHome">হোম পেজ</span>
+          </button>
+        </div>
+        <div class="univ-page-title-badge">
+          <span>🏆</span>
+          <span data-i18n="quizBadge">কুইজ পরীক্ষা</span>
+        </div>
+      </div>
+
+      <div id="quiz-main-container">
+        <!-- Rendered dynamically by js/quiz.js -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       TAB 3: (গ) মক টেস্ট (JLPT REAL-SIMULATOR MOCK TEST)
+       =================================================================== -->
+  <main id="section-mock-test" class="app-page-view" style="display: none;">
+    <div class="mock-wrapper">
+      <!-- Universal Top Navigation: পেছনে ও হোম পেজ -->
+      <div class="universal-nav-topbar">
+        <div class="univ-nav-left">
+          <button class="univ-back-btn" onclick="NavigationManager.goBack()" title="পূর্বের পেজে ফিরুন">
+            <span class="icon">⬅</span>
+            <span data-i18n="btnBack">পেছনে</span>
+          </button>
+          <button class="univ-home-btn" onclick="NavigationManager.goHome()" title="মেইন হোম পেজে সরাসরি ফিরুন">
+            <span class="icon">🏠</span>
+            <span data-i18n="btnHome">হোম পেজ</span>
+          </button>
+        </div>
+        <div class="univ-page-title-badge">
+          <span>⏱️</span>
+          <span data-i18n="mockBadge">JLPT & JFT-A2 MOCK TEST</span>
+        </div>
+      </div>
+
+      <div id="mock-main-container">
+        <!-- Rendered dynamically by js/mocktest.js -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       TAB 4: (ঘ) লিডারবোর্ড (LEADERBOARD & HALL OF FAME)
+       =================================================================== -->
+  <main id="section-leaderboard" class="app-page-view" style="display: none;">
+    <div class="leaderboard-wrapper-view">
+      <!-- Universal Top Navigation: পেছনে ও হোম পেজ -->
+      <div class="universal-nav-topbar">
+        <div class="univ-nav-left">
+          <button class="univ-back-btn" onclick="NavigationManager.goBack()" title="পূর্বের পেজে ফিরুন">
+            <span class="icon">⬅</span>
+            <span data-i18n="btnBack">পেছনে</span>
+          </button>
+          <button class="univ-home-btn" onclick="NavigationManager.goHome()" title="মেইন হোম পেজে সরাসরি ফিরুন">
+            <span class="icon">🏠</span>
+            <span data-i18n="btnHome">হোম পেজ</span>
+          </button>
+        </div>
+        <div class="univ-page-title-badge">
+          <span>🥇</span>
+          <span data-i18n="leaderboardBadge">র‍্যাঙ্কিং ও লিডারবোর্ড</span>
+        </div>
+      </div>
+
+      <div id="leaderboard-main-container">
+        <!-- Rendered dynamically by js/leaderboard.js -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       TAB 5: (ঙ) শিক্ষার্থী মন্তব্য ও রিভিউ (FEEDBACK & REVIEWS WALL)
+       =================================================================== -->
+  <main id="section-feedback" class="app-page-view" style="display: none;">
+    <div class="feedback-wrapper-view">
+      <!-- Universal Top Navigation: পেছনে ও হোম পেজ -->
+      <div class="universal-nav-topbar">
+        <div class="univ-nav-left">
+          <button class="univ-back-btn" onclick="NavigationManager.goBack()" title="পূর্বের পেজে ফিরুন">
+            <span class="icon">⬅</span>
+            <span data-i18n="btnBack">পেছনে</span>
+          </button>
+          <button class="univ-home-btn" onclick="NavigationManager.goHome()" title="মেইন হোম পেজে সরাসরি ফিরুন">
+            <span class="icon">🏠</span>
+            <span data-i18n="btnHome">হোম পেজ</span>
+          </button>
+        </div>
+        <div class="univ-page-title-badge">
+          <span>💬</span>
+          <span data-i18n="feedbackBadge">মতামত ও রিভিউ</span>
+        </div>
+      </div>
+
+      <div id="feedback-main-container">
+        <!-- Rendered dynamically by js/feedback.js -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       TAB 6: (চ) ট্রাফিক ও অ্যানালিটিক্স (TRAFFIC & FEATURE ANALYTICS)
+       =================================================================== -->
+  <main id="section-analytics" class="app-page-view" style="display: none;">
+    <div class="analytics-wrapper-view">
+      <!-- Universal Top Navigation: পেছনে ও হোম পেজ -->
+      <div class="universal-nav-topbar">
+        <div class="univ-nav-left">
+          <button class="univ-back-btn" onclick="NavigationManager.goBack()" title="পূর্বের পেজে ফিরুন">
+            <span class="icon">⬅</span>
+            <span data-i18n="btnBack">পেছনে</span>
+          </button>
+          <button class="univ-home-btn" onclick="NavigationManager.goHome()" title="মেইন হোম পেজে সরাসরি ফিরুন">
+            <span class="icon">🏠</span>
+            <span data-i18n="btnHome">হোম পেজ</span>
+          </button>
+        </div>
+        <div class="univ-page-title-badge">
+          <span>📊</span>
+          <span data-i18n="analyticsBadge">ট্রাফিক ও রিপোর্ট</span>
+        </div>
+      </div>
+
+      <div id="analytics-main-container">
+        <!-- Rendered dynamically by js/analytics.js -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       TAB 7: SSW SKILL TEST (JAPAN SPECIFIED SKILLED WORKER EXAM CENTER)
+       =================================================================== -->
+  <main id="section-ssw-skill-test" class="app-page-view" style="display: none;">
+    <div class="ssw-page-wrapper">
+      <!-- Universal Top Navigation: পেছনে ও হোম পেজ -->
+      <div class="universal-nav-topbar" style="margin-bottom: 20px;">
+        <div class="univ-nav-left">
+          <button class="univ-back-btn" onclick="NavigationManager.goBack()" title="পূর্বের পেজে ফিরুন">
+            <span class="icon">⬅</span>
+            <span data-i18n="btnBack">পেছনে</span>
+          </button>
+          <button class="univ-home-btn" onclick="NavigationManager.goHome()" title="মেইন হোম পেজে সরাসরি ফিরুন">
+            <span class="icon">🏠</span>
+            <span data-i18n="btnHome">হোম পেজ</span>
+          </button>
+        </div>
+        <div class="univ-page-title-badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; border-color: rgba(16, 185, 129, 0.3);">
+          <span>🎌</span>
+          <span>SSW SKILL TEST</span>
+        </div>
+      </div>
+
+      <div id="ssw-dynamic-content">
+        <!-- Rendered dynamically by js/ssw_test.js -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-slogan-wrap">
+      <p class="footer-slogan-pill">
+        <span class="slogan-icon">🎯</span> “Practice Makes A Man Perfect. So, Keep Practicing Every Day.”
+      </p>
+    </div>
+    <p class="footer-greeting" data-i18n="footerGreeting">
+      জাপানি ভাষা ও সংস্কৃতি জয়ের পথে আপনার যাত্রা সুন্দর ও সফল হোক! প্রতিদিন একটু একটু করে অনুশীলন আপনাকে পৌঁছে দেবে চূড়ান্ত লক্ষ্যে।
+    </p>
+    <div class="footer-hotline-wrap">
+      <a class="footer-whatsapp-btn"
+         href="https://wa.me/8801571780610?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%2C%20NIHONGO%20ACADEMY%20%E0%A6%B8%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%95%E0%A7%87%20%E0%A6%9C%E0%A6%BE%E0%A6%A8%E0%A6%A4%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%87%E0%A5%A4"
+         target="_blank"
+         rel="noopener noreferrer"
+         title="WhatsApp-এ সরাসরি মেসেজ করুন (২৪ ঘণ্টা খোলা)">
+        <span class="wa-icon" aria-hidden="true">💬</span>
+        <span class="wa-text">
+          <strong data-i18n="footerHotlineLabel">২৪ ঘণ্টা হটলাইন (WhatsApp):</strong>
+          <span class="wa-number notranslate" translate="no">01571780610</span>
+        </span>
+        <span class="wa-live-badge" data-i18n="footerHotlineStatus">২৪ ঘণ্টা খোলা • মেসেজ করুন ➔</span>
+      </a>
+    </div>
+    <p class="footer-year">
+      © <span id="current-year">2026</span> NIHONGO ACADEMY. All Rights Reserved.
+    </p>
+    <p class="footer-developer">
+      Developed & Designed By <span class="dev-name">NIHONGO ACADEMY</span>
+    </p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/data.js?v=5.0.5"></script>
+  <script src="js/vocab_data.js?v=5.0.0"></script>
+  <script src="js/grammar_data.js?v=5.0.0"></script>
+  <script src="js/gamification.js?v=5.0.5"></script>
+  <script src="js/auth.js?v=5.0.0"></script>
+  <script src="js/app.js?v=5.0.5"></script>
+  <script src="js/vocab.js?v=5.0.0"></script>
+  <script src="js/home.js?v=5.0.0"></script>
+  <script src="js/quiz.js?v=5.0.0"></script>
+  <script src="js/jft_mock_data.js?v=5.0.0"></script>
+  <script src="js/mocktest.js?v=5.0.0"></script>
+  <script src="js/leaderboard.js?v=5.0.0"></script>
+  <script src="js/feedback.js?v=5.0.0"></script>
+  <script src="js/analytics.js?v=5.0.0"></script>
+  <script src="js/theme.js?v=5.0.0"></script>
+  <script src="js/search.js?v=5.0.0"></script>
+  <script src="js/ssw_data.js?v=5.0.0"></script>
+  <script src="js/ssw_test.js?v=5.0.0"></script>
+  
+  <script>
+    // Set dynamic current year
+    document.getElementById("current-year").textContent = new Date().getFullYear();
+  </script>
+  <!-- PWA Service Worker & Mobile App Installation Script -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js?v=5.0.5')
+          .then((reg) => console.log('MNA PWA ServiceWorker active, scope:', reg.scope))
+          .catch((err) => console.warn('ServiceWorker registration error:', err));
+      });
+    }
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('btn-install-app');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn) {
+        installBtn.style.display = 'inline-flex';
+      }
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) {
+          alert('অ্যাপটি ইনস্টল করতে আপনার ব্রাউজারের থ্রি-ডট (⋮) মেনু থেকে "Add to Home Screen" অথবা "Install App" অপশনে চাপুন।');
+          return;
+        }
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        console.log('User install choice:', choice.outcome);
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      console.log('NIHONGO ACADEMY successfully installed as Mobile App!');
+      if (installBtn) installBtn.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
